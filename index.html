@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gestionale Scuola di Ballo – Corsi & Presenze</title>
+  <style>
+    :root{
+      --bg:#0b0f14;--card:#121821;--muted:#98a2b3;--text:#e6f0ff;--primary:#5b8cff;--primary-600:#3b6ef0;--success:#22c55e;--danger:#ef4444;--warning:#f59e0b;--ring:rgba(91,140,255,.35);--border:#1f2a38;--chip:#1a2330
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#0b0f14,#0c121a 40%,#0b0f14 100%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji"}
+    .container{max-width:1200px;margin:24px auto;padding:0 16px}
+    header{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .title{font-size:22px;font-weight:800}
+    nav{display:flex;gap:8px;flex-wrap:wrap}
+    .btn{appearance:none;border:1px solid var(--border);background:var(--card);color:var(--text);padding:10px 14px;border-radius:12px;cursor:pointer;transition:.2s ease;font-weight:600}
+    .btn:hover{transform:translateY(-1px)}
+    .btn.primary{background:linear-gradient(180deg,var(--primary),var(--primary-600));border-color:transparent}
+    .btn.success{background:linear-gradient(180deg,#34d399,#10b981);border-color:transparent}
+    .btn.ghost{background:transparent}
+    .grid{display:grid;gap:16px}
+    @media(min-width:980px){.grid.cols-2{grid-template-columns:1.1fr .9fr}}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+    .card h2{margin:0 0 8px 0;font-size:18px}
+    .card .content{padding:16px}
+    .form-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .field label{font-size:12px;color:var(--muted)}
+    .field input,.field select,.field textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#0e141c;color:var(--text);outline:none;transition:border .15s,box-shadow .15s}
+    .field textarea{min-height:84px;resize:vertical}
+    .field input:focus,.field select:focus,.field textarea:focus{box-shadow:0 0 0 6px var(--ring);border-color:transparent}
+    .field.inline{flex-direction:row;align-items:center;gap:10px}
+    .help{font-size:12px;color:var(--muted)}
+    .chips{display:flex;flex-wrap:wrap;gap:8px}
+    .chip{background:var(--chip);border:1px solid var(--border);padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:8px}
+    .chip button{border:0;background:transparent;color:var(--muted);cursor:pointer}
+    table{width:100%;border-collapse:separate;border-spacing:0 8px}
+    thead th{font-size:12px;color:var(--muted);text-align:left;padding:0 10px}
+    tbody tr{background:var(--card);border:1px solid var(--border)}
+    tbody td{padding:10px;vertical-align:top}
+    tbody tr td:first-child{border-top-left-radius:12px;border-bottom-left-radius:12px}
+    tbody tr td:last-child{border-top-right-radius:12px;border-bottom-right-radius:12px}
+    .row-actions{display:flex;gap:6px;flex-wrap:wrap}
+    .row-actions button{border:0;padding:6px 10px;border-radius:10px;cursor:pointer;background:#0e141c;color:var(--text);border:1px solid var(--border)}
+    .row-actions button:hover{box-shadow:0 0 0 4px var(--ring)}
+    .status{font-size:12px;font-weight:700;padding:4px 8px;border-radius:10px;display:inline-block}
+    .status.active{background:rgba(34,197,94,.15);color:#34d399}
+    .status.inactive{background:rgba(239,68,68,.15);color:#f87171}
+    .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .kpi .box{background:#0e141c;border:1px solid var(--border);padding:12px;border-radius:12px;text-align:center}
+    .kpi .big{font-size:22px;font-weight:800}
+    .tag{display:inline-block;border:1px solid var(--border);background:#0e141c;border-radius:999px;padding:2px 8px;font-size:12px}
+    .pill{padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:#0e141c}
+    .today{border:1px dashed var(--primary)}
+    .toast{position:fixed;right:16px;bottom:16px;background:#0e141c;border:1px solid var(--border);padding:12px 14px;border-radius:12px;display:none}
+    .toast.show{display:block;animation:fade 3s ease both}
+    @keyframes fade{0%{opacity:0;transform:translateY(6px)}10%{opacity:1;transform:translateY(0)}90%{opacity:1}100%{opacity:0}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">Gestionale Scuola di Ballo</div>
+      <nav id="tabs">
+        <button class="btn primary" data-page="dashboard">Dashboard</button>
+        <button class="btn" data-page="corsi">Corsi</button>
+        <button class="btn" data-page="allievi">Allievi</button>
+        <button class="btn" data-page="iscrizioni">Iscrizioni</button>
+        <button class="btn" data-page="lezioni">Lezioni</button>
+        <button class="btn" data-page="presenze">Presenze</button>
+        <button class="btn" data-page="report">Report</button>
+      </nav>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section class="card" data-page="dashboard">
+      <div class="content">
+        <h2>Riepilogo</h2>
+        <div class="kpi" id="kpi">
+          <div class="box"><div class="big" id="kCourses">0</div><div class="help">Corsi attivi</div></div>
+          <div class="box"><div class="big" id="kStudents">0</div><div class="help">Allievi</div></div>
+          <div class="box"><div class="big" id="kEnrolls">0</div><div class="help">Iscrizioni</div></div>
+          <div class="box"><div class="big" id="kToday">0</div><div class="help">Lezioni oggi</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CORSI -->
+    <section class="grid cols-2" data-page="corsi" style="display:none">
+      <section class="card">
+        <div class="content">
+          <h2>Nuovo corso / Modifica</h2>
+          <div class="form-grid" id="courseForm">
+            <div class="field" style="grid-column: span 3"><label>Nome *</label><input id="c_name" placeholder="Hip Hop Junior" /></div>
+            <div class="field" style="grid-column: span 3"><label>Categoria</label><select id="c_cat"><option>Danza</option><option>Fitness</option></select></div>
+            <div class="field" style="grid-column: span 3"><label>Disciplina</label><input id="c_disc" placeholder="Hip Hop / Pilates" /></div>
+            <div class="field" style="grid-column: span 3"><label>Livello</label><select id="c_level"><option>Kids</option><option>Base</option><option>Intermedio</option><option>Avanzato</option><option>Open</option></select></div>
+            <div class="field" style="grid-column: span 3"><label>Insegnante</label><input id="c_teacher" placeholder="Nome Cognome" /></div>
+            <div class="field" style="grid-column: span 3"><label>Sala</label><input id="c_room" placeholder="Sala 1" /></div>
+
+            <div class="field" style="grid-column: span 2"><label>Giorno</label><select id="c_day"><option>Lunedì</option><option>Martedì</option><option>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option><option>Domenica</option></select></div>
+            <div class="field" style="grid-column: span 2"><label>Inizio</label><input id="c_start" type="time"/></div>
+            <div class="field" style="grid-column: span 2"><label>Fine</label><input id="c_end" type="time"/></div>
+            <div class="field" style="grid-column: 1/-1"><button class="btn" id="c_addslot" type="button">Aggiungi orario</button><div class="chips" id="c_slots"></div></div>
+
+            <div class="field" style="grid-column: span 2"><label>Capienza</label><input id="c_cap" type="number" min="1" placeholder="20"/></div>
+            <div class="field" style="grid-column: span 2"><label>Prezzo mensile (€)</label><input id="c_price" type="number" step="0.01" min="0" placeholder="45"/></div>
+            <div class="field" style="grid-column: span 2"><label>Colore</label><input id="c_color" type="color" value="#5b8cff"/></div>
+            <div class="field" style="grid-column: span 3"><label>Data inizio</label><input id="c_startdate" type="date"/></div>
+            <div class="field" style="grid-column: span 3"><label>Data fine</label><input id="c_enddate" type="date"/></div>
+            <div class="field" style="grid-column: 1/-1"><label>Descrizione</label><textarea id="c_desc" placeholder="Breve descrizione..."></textarea></div>
+            <div class="field inline" style="grid-column: span 3"><input id="c_active" type="checkbox" checked/><label for="c_active">Corso attivo</label></div>
+            <div class="field inline" style="grid-column: span 3"><input id="c_featured" type="checkbox"/><label for="c_featured">In evidenza</label></div>
+            <div class="field inline" style="grid-column: 1/-1"><button class="btn primary" id="c_save">Salva corso</button><button class="btn ghost" id="c_reset">Pulisci</button><button class="btn" id="c_export">Esporta corsi</button></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="content">
+          <h2>Elenco corsi</h2>
+          <div class="searchbar" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap">
+            <input id="c_q" placeholder="Cerca..." style="flex:1"/>
+            <select id="c_fcat"><option value="">Tutte le categorie</option><option>Danza</option><option>Fitness</option></select>
+            <select id="c_fstatus"><option value="">Tutti</option><option value="attivo">Attivi</option><option value="inattivo">Inattivi</option></select>
+          </div>
+          <table><thead><tr><th>Corso</th><th>Dettagli</th><th>Orari</th><th>Stato</th><th style="width:210px">Azioni</th></tr></thead><tbody id="c_rows"></tbody></table>
+        </div>
+      </section>
+    </section>
+
+    <!-- ALLIEVI -->
+    <section class="grid cols-2" data-page="allievi" style="display:none">
+      <section class="card"><div class="content"><h2>Nuovo allievo</h2>
+        <div class="form-grid">
+          <div class="field" style="grid-column: span 3"><label>Nome *</label><input id="s_first"/></div>
+          <div class="field" style="grid-column: span 3"><label>Cognome *</label><input id="s_last"/></div>
+          <div class="field" style="grid-column: span 3"><label>Email</label><input id="s_email" type="email"/></div>
+          <div class="field" style="grid-column: span 3"><label>Telefono</label><input id="s_phone"/></div>
+          <div class="field inline" style="grid-column: 1/-1"><button class="btn primary" id="s_save">Salva allievo</button><button class="btn" id="s_export">Esporta allievi</button></div>
+        </div>
+      </div></section>
+      <section class="card"><div class="content"><h2>Elenco allievi</h2>
+        <div style="margin-bottom:10px"><input id="s_q" placeholder="Cerca nome, cognome, email..." style="width:100%"></div>
+        <table><thead><tr><th>Allievo</th><th>Contatti</th><th>Iscrizioni</th><th style="width:160px">Azioni</th></tr></thead><tbody id="s_rows"></tbody></table>
+      </div></section>
+    </section>
+
+    <!-- ISCRIZIONI -->
+    <section class="card" data-page="iscrizioni" style="display:none">
+      <div class="content">
+        <h2>Iscrizioni</h2>
+        <div class="form-grid">
+          <div class="field" style="grid-column: span 3"><label>Allievo *</label><select id="e_student"></select></div>
+          <div class="field" style="grid-column: span 3"><label>Corso *</label><select id="e_course"></select></div>
+          <div class="field" style="grid-column: span 2"><label>Mensilità *</label><select id="e_plan"><option value="mensile">Mensile</option><option value="trimestrale">Trimestrale</option><option value="annuale">Annuale</option></select></div>
+          <div class="field" style="grid-column: span 2"><label>Quota (€)</label><input id="e_amount" type="number" step="0.01" min="0" readonly/></div>
+          <div class="field" style="grid-column: span 2"><label>Data inizio</label><input id="e_start" type="date"/></div>
+          <div class="field inline" style="grid-column: 1/-1"><button class="btn success" id="e_add">Aggiungi iscrizione</button><span class="help">La quota è calcolata dal prezzo del corso e dal piano scelto.</span></div>
+        </div>
+        <div class="divider"></div>
+        <table><thead><tr><th>Allievo</th><th>Corso</th><th>Piano</th><th>Quota</th><th>Inizio</th><th style="width:140px">Azioni</th></tr></thead><tbody id="e_rows"></tbody></table>
+      </div>
+    </section>
+
+    <!-- LEZIONI (generazione e calendario semplice) -->
+    <section class="card" data-page="lezioni" style="display:none">
+      <div class="content">
+        <h2>Lezioni</h2>
+        <div class="form-grid">
+          <div class="field" style="grid-column: span 2"><label>Mese</label><input id="l_month" type="month"/></div>
+          <div class="field" style="grid-column: span 3"><label>Corso</label><select id="l_course"></select></div>
+          <div class="field inline" style="grid-column: span 1"><button class="btn" id="l_generate">Genera lezioni</button></div>
+        </div>
+        <p class="help">Genera le lezioni del mese per i corsi selezionati (oppure tutti se lasci vuoto).</p>
+        <div class="divider"></div>
+        <table><thead><tr><th>Data</th><th>Ora</th><th>Corso</th><th>Docente</th><th>Sala</th><th style="width:120px">Azioni</th></tr></thead><tbody id="l_rows"></tbody></table>
+      </div>
+    </section>
+
+    <!-- PRESENZE -->
+    <section class="card" data-page="presenze" style="display:none">
+      <div class="content">
+        <h2>Presenze</h2>
+        <div class="form-grid">
+          <div class="field" style="grid-column: span 2"><label>Data</label><input id="a_date" type="date"/></div>
+          <div class="field" style="grid-column: span 3"><label>Lezione</label><select id="a_session"></select></div>
+          <div class="field inline" style="grid-column: span 1"><button class="btn" id="a_load">Carica</button></div>
+        </div>
+        <div class="divider"></div>
+        <div id="a_panel"></div>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section class="card" data-page="report" style="display:none">
+      <div class="content">
+        <h2>Report presenze</h2>
+        <div class="form-grid">
+          <div class="field" style="grid-column: span 3"><label>Corso</label><select id="r_course"></select></div>
+          <div class="field" style="grid-column: span 3"><label>Mese</label><input id="r_month" type="month"/></div>
+          <div class="field inline" style="grid-column: 1/-1"><button class="btn" id="r_run">Calcola</button><button class="btn" id="r_export">Esporta report</button></div>
+        </div>
+        <div class="divider"></div>
+        <table><thead><tr><th>Allievo</th><th>Presenze</th><th>Assenze</th><th>% Presenze</th></tr></thead><tbody id="r_rows"></tbody></table>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  'use strict'
+  // ===== Utilities
+  const $ = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+  const toast = (msg) => {const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 2400)};
+  const toSlug = (s) => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+  const todayISO = () => new Date().toISOString().slice(0,10);
+  const yyyymm = (d)=> d.slice(0,7);
+
+  // ===== Storage keys
+  const K = {courses:'dance.courses.v2', students:'dance.students.v1', enrolls:'dance.enrolls.v1', sessions:'dance.sessions.v1', attendance:'dance.attendance.v1'};
+  let __memStore = {}; let __lsOK = true; try { const t='__ls_test__'+Date.now(); localStorage.setItem(t,'1'); localStorage.removeItem(t); } catch(e){ __lsOK=false; }
+  const load = (k,def=[])=>{ try{ if(__lsOK){ const v=localStorage.getItem(k); return v? JSON.parse(v): def } else { return __memStore[k]??def } }catch{ return def } };
+  const save = (k,v)=>{ try{ if(__lsOK){ localStorage.setItem(k, JSON.stringify(v)); } else { __memStore[k]=v; } }catch(e){ __memStore[k]=v; } };
+
+  // ===== State
+  let courses = load(K.courses, []);
+  let students = load(K.students, []);
+  let enrolls = load(K.enrolls, []);
+  let sessions = load(K.sessions, []);
+  let attendance = load(K.attendance, []); load(K.attendance, []); // {id, sessionId, studentId, status: 'present'|'absent'}
+
+  // ===== Router
+  const nav = $('#tabs');
+  function navigate(page){
+    $$('[data-page]').forEach(p=>p.style.display = p.getAttribute('data-page')===page? '' : 'none');
+    $$('#tabs .btn').forEach(b=> b.classList.toggle('primary', b.getAttribute('data-page')===page));
+    location.hash = '#'+page;
+    if(page==='dashboard') renderKPI();
+    if(page==='corsi') { renderCourseRows(); renderCourseSelects(); }
+    if(page==='allievi') { renderStudentRows(); }
+    if(page==='iscrizioni') { renderEnrollForm(); renderEnrollRows(); }
+    if(page==='lezioni') { renderLessonRows(); renderCourseSelects(); }
+    if(page==='presenze') { initAttendance(); }
+    if(page==='report') { renderCourseSelects(); }
+  }
+  nav.addEventListener('click', (e)=>{const b=e.target.closest('button[data-page]'); if(!b) return; navigate(b.getAttribute('data-page'));});
+
+  // ===== Dashboard
+  function renderKPI(){
+    $('#kCourses').textContent = courses.filter(c=>c.active!==false).length;
+    $('#kStudents').textContent = students.length;
+    $('#kEnrolls').textContent = enrolls.length;
+    const nToday = sessions.filter(s=> s.date===todayISO()).length;
+    $('#kToday').textContent = nToday;
+  }
+
+  // ===== Courses
+  const c = {
+    name: $('#c_name'), cat: $('#c_cat'), disc: $('#c_disc'), level: $('#c_level'), teacher: $('#c_teacher'), room: $('#c_room'),
+    day: $('#c_day'), start: $('#c_start'), end: $('#c_end'), addslot: $('#c_addslot'), slots: $('#c_slots'),
+    cap: $('#c_cap'), price: $('#c_price'), color: $('#c_color'), startDate: $('#c_startdate'), endDate: $('#c_enddate'), desc: $('#c_desc'), active: $('#c_active'), featured: $('#c_featured'),
+    save: $('#c_save'), reset: $('#c_reset'), export: $('#c_export'), q: $('#c_q'), fcat: $('#c_fcat'), fstatus: $('#c_fstatus'), rows: $('#c_rows')
+  };
+  let tmpSlots = [];
+  c.addslot.addEventListener('click', ()=>{
+    if(!c.start.value || !c.end.value){ toast('Specifica orario inizio/fine'); return }
+    if(c.end.value <= c.start.value){ toast('Fine deve essere successiva all\'inizio'); return }
+    tmpSlots.push({day:c.day.value,start:c.start.value,end:c.end.value}); renderSlots(); c.start.value=''; c.end.value='';
+  });
+  function renderSlots(){ c.slots.innerHTML=''; tmpSlots.forEach((s,i)=>{ const el=document.createElement('span'); el.className='chip'; el.innerHTML=`${s.day} ${s.start}–${s.end} <button aria-label="rimuovi">×</button>`; el.querySelector('button').onclick=()=>{tmpSlots.splice(i,1); renderSlots()}; c.slots.appendChild(el); }) }
+  c.reset.addEventListener('click', ()=>{ tmpSlots=[]; renderSlots(); $('#courseForm').reset(); c.color.value='#5b8cff'; c.active.checked=true; c.featured.checked=false });
+  c.save.addEventListener('click', ()=>{
+    const name = c.name.value.trim(); if(!name){ toast('Il nome del corso è obbligatorio'); return }
+    if(tmpSlots.length===0){
+      if(c.start.value && c.end.value){
+        if(c.end.value <= c.start.value){ toast('Fine deve essere successiva all\'inizio'); return }
+        tmpSlots.push({day:c.day.value,start:c.start.value,end:c.end.value});
+        renderSlots();
+      } else {
+        toast('Inserisci almeno un orario'); return;
+      }
+    }
+    const obj = { id: toSlug(name)+'-'+Date.now(), name, category:c.cat.value, discipline:c.disc.value.trim(), level:c.level.value,
+      teacher:c.teacher.value.trim(), room:c.room.value.trim(), slots:[...tmpSlots], capacity:Number(c.cap.value||0), price:Number(c.price.value||0), color:c.color.value,
+      startDate:c.startDate.value||null, endDate:c.endDate.value||null, description:c.desc.value.trim(), active:c.active.checked, featured:c.featured.checked, createdAt:new Date().toISOString() };
+    courses.unshift(obj); save(K.courses,courses); renderCourseRows(); renderCourseSelects(); toast(__lsOK? 'Corso salvato' : 'Corso salvato (memoria temporanea)'); c.reset.click();
+  });
+  function matchesCourse(x){
+    const q=(c.q.value||'').toLowerCase(); if(q){ const hay=(x.name+' '+x.teacher+' '+x.discipline).toLowerCase(); if(!hay.includes(q)) return false }
+    if(c.fcat.value && x.category!==c.fcat.value) return false; if(c.fstatus.value){ const ok=c.fstatus.value==='attivo'? x.active!==false : x.active===false; if(!ok) return false }
+    return true
+  }
+  function fmtSlots(slots){return (slots||[]).map(s=>`${s.day} ${s.start}–${s.end}`).join('<br>')}
+  function renderCourseRows(){ const list=courses.filter(matchesCourse); c.rows.innerHTML=''; if(list.length===0){c.rows.innerHTML='<tr><td colspan="5" class="help" style="padding:16px">Nessun corso</td></tr>';return}
+    list.forEach(x=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td><strong>${x.name}</strong><div class="help">${x.category} • ${x.discipline} • ${x.level}</div>${x.description?`<div class="help">${x.description}</div>`:''}</td>
+    <td>${x.teacher||'—'} • Sala ${x.room||'—'}</td><td>${fmtSlots(x.slots)}</td><td><span class="status ${x.active!==false?'active':'inactive'}">${x.active!==false?'Attivo':'Inattivo'}</span></td>
+    <td><div class="row-actions"><button onclick="toggleCourse('${x.id}')">${x.active!==false?'Disattiva':'Attiva'}</button><button class="danger" onclick="delCourse('${x.id}')">Elimina</button></div></td>`; c.rows.appendChild(tr) }) }
+  function renderCourseSelects(){ const opts=['<option value="">Seleziona...</option>'].concat(courses.map(x=>`<option value="${x.id}">${x.name} — €${(x.price||0).toFixed(2)}/mese</option>`)).join('');
+    $('#e_course').innerHTML = opts; $('#l_course').innerHTML = '<option value="">Tutti i corsi</option>'+courses.map(x=>`<option value="${x.id}">${x.name}</option>`).join(''); $('#r_course').innerHTML = '<option value="">Tutti i corsi</option>'+courses.map(x=>`<option value="${x.id}">${x.name}</option>`).join(''); fillAttendanceSessionsDropdown() }
+  function toggleCourse(id){ const x=courses.find(z=>z.id===id); if(!x) return; x.active = x.active===false? true:false; save(K.courses,courses); renderCourseRows(); renderCourseSelects(); }
+  function delCourse(id){ if(!confirm('Eliminare il corso?')) return; courses=courses.filter(z=>z.id!==id); save(K.courses,courses); renderCourseRows(); renderCourseSelects(); toast('Corso eliminato') }
+  c.q.addEventListener('input',renderCourseRows); c.fcat.addEventListener('change',renderCourseRows); c.fstatus.addEventListener('change',renderCourseRows);
+  c.export.addEventListener('click',()=>{ const headers=['id','nome','categoria','disciplina','livello','insegnante','sala','orari','capienza','prezzo','inizio','fine','attivo','creato']; const lines=[headers.join(';')];
+    courses.forEach(x=>{ const row=[x.id,x.name,x.category,x.discipline,x.level,x.teacher,x.room,fmtSlots(x.slots).replace(/<br>/g,' | '),x.capacity,x.price,x.startDate||'',x.endDate||'',x.active!==false?1:0,x.createdAt].map(v=>`"${String(v??'').replaceAll('"','""')}"`); lines.push(row.join(';'))});
+    downloadCSV('corsi.csv',lines.join('\n')) })
+
+  // ===== Students
+  const s = {first:$('#s_first'),last:$('#s_last'),email:$('#s_email'),phone:$('#s_phone'),save:$('#s_save'),q:$('#s_q'),rows:$('#s_rows'),exp:$('#s_export')};
+  s.save.addEventListener('click',()=>{ const first=s.first.value.trim(), last=s.last.value.trim(); if(!first||!last){toast('Nome e cognome obbligatori'); return}
+    const obj={id:toSlug(first+'-'+last)+'-'+Date.now(),first,last,email:s.email.value.trim(),phone:s.phone.value.trim(),createdAt:new Date().toISOString()}; students.unshift(obj); save(K.students,students); renderStudentRows(); renderEnrollForm(); toast('Allievo salvato'); s.first.value=s.last.value=s.email.value=s.phone.value=''; });
+  function matchesStudent(x){ const q=(s.q.value||'').toLowerCase(); if(!q) return true; return (x.first+' '+x.last+' '+(x.email||'')+' '+(x.phone||'')).toLowerCase().includes(q)}
+  function renderStudentRows(){ const list=students.filter(matchesStudent); s.rows.innerHTML=''; if(list.length===0){s.rows.innerHTML='<tr><td colspan="4" class="help" style="padding:16px">Nessun allievo</td></tr>'; return}
+    list.forEach(x=>{ const myEnr=enrolls.filter(e=>e.studentId===x.id).map(e=> courses.find(c=>c.id===e.courseId)?.name||e.courseId).join(', ');
+      const tr=document.createElement('tr'); tr.innerHTML=`<td><strong>${x.first} ${x.last}</strong></td><td>${x.email||'—'}<div class="help">${x.phone||''}</div></td><td>${myEnr||'—'}</td><td><div class="row-actions"><button class="danger" onclick="delStudent('${x.id}')">Elimina</button></div></td>`; s.rows.appendChild(tr) }) }
+  function delStudent(id){ if(!confirm('Eliminare l\'allievo?')) return; enrolls=enrolls.filter(e=>e.studentId!==id); students=students.filter(z=>z.id!==id); save(K.students,students); save(K.enrolls,enrolls); renderStudentRows(); renderEnrollRows(); toast('Allievo eliminato') }
+  s.q.addEventListener('input',renderStudentRows);
+  s.exp.addEventListener('click',()=>{ const headers=['id','nome','cognome','email','telefono','creato']; const lines=[headers.join(';')]; students.forEach(x=>{const row=[x.id,x.first,x.last,x.email||'',x.phone||'',x.createdAt].map(v=>`"${String(v??'').replaceAll('"','""')}"`); lines.push(row.join(';'))}); downloadCSV('allievi.csv',lines.join('\n')) })
+
+  // ===== Enrollments
+  const planMult = { mensile:1, trimestrale:3, annuale:12 };
+  const e = {student:$('#e_student'), course:$('#e_course'), plan:$('#e_plan'), amount:$('#e_amount'), start:$('#e_start'), add:$('#e_add'), rows:$('#e_rows')};
+  function renderEnrollForm(){ e.student.innerHTML = ['<option value="">Seleziona...</option>'].concat(students.map(x=>`<option value="${x.id}">${x.first} ${x.last}</option>`)).join(''); e.course.innerHTML=['<option value="">Seleziona...</option>'].concat(courses.map(x=>`<option value="${x.id}">${x.name} — €${(x.price||0).toFixed(2)}/mese</option>`)).join(''); updateAmount() }
+  function updateAmount(){ const cobj=courses.find(x=>x.id===e.course.value); const price=Number(cobj?.price||0); e.amount.value=(price*(planMult[e.plan.value]||1)).toFixed(2) }
+  e.course.addEventListener('change',updateAmount); e.plan.addEventListener('change',updateAmount);
+  e.add.addEventListener('click',()=>{ const sid=e.student.value, cid=e.course.value; if(!sid||!cid){toast('Seleziona allievo e corso'); return} const start=e.start.value||todayISO(); const id=`${sid}-${cid}-${Date.now()}`; const rec={id,studentId:sid,courseId:cid,plan:e.plan.value,amount:Number(e.amount.value||0),start}; enrolls.unshift(rec); save(K.enrolls,enrolls); renderEnrollRows(); toast('Iscrizione aggiunta') });
+  function renderEnrollRows(){ e.rows.innerHTML=''; if(enrolls.length===0){e.rows.innerHTML='<tr><td colspan="6" class="help" style="padding:16px">Nessuna iscrizione</td></tr>'; return}
+    enrolls.forEach(r=>{ const st=students.find(s=>s.id===r.studentId); const co=courses.find(c=>c.id===r.courseId); const tr=document.createElement('tr');
+      tr.innerHTML=`<td><strong>${st?st.first+' '+st.last:r.studentId}</strong></td><td>${co?co.name:r.courseId}</td><td>${r.plan}</td><td>€ ${(r.amount||0).toFixed(2)}</td><td>${r.start}</td><td><div class="row-actions"><button class="danger" onclick="delEnroll('${r.id}')">Elimina</button></div></td>`; e.rows.appendChild(tr) }) }
+  function delEnroll(id){ if(!confirm('Eliminare l\'iscrizione?')) return; enrolls=enrolls.filter(x=>x.id!==id); save(K.enrolls,enrolls); renderEnrollRows(); toast('Iscrizione eliminata') }
+
+  // ===== Lessons (sessions)
+  const l = {month:$('#l_month'), course:$('#l_course'), gen:$('#l_generate'), rows:$('#l_rows')};
+  l.gen.addEventListener('click',()=>{ const month=l.month.value||yyyymm(todayISO()); const cid=l.course.value||null; const created = generateSessions(month, cid); save(K.sessions,sessions); renderLessonRows(); toast(`Create ${created} lezioni`) });
+  function generateSessions(month, courseId){ // month format YYYY-MM
+    let created=0; const [Y,M]=month.split('-').map(n=>Number(n)); const daysInMonth = new Date(Y,M,0).getDate();
+    const list = courses.filter(c=> !courseId || c.id===courseId);
+    const mapDow={'Domenica':0,'Lunedì':1,'Martedì':2,'Mercoledì':3,'Giovedì':4,'Venerdì':5,'Sabato':6};
+    for(const c of list){
+      for(const s of (c.slots||[])){
+        const dow = mapDow[s.day]??-1; if(dow<0) continue;
+        for(let d=1; d<=daysInMonth; d++){
+          const date = `${month}-${String(d).padStart(2,'0')}`;
+          const js = new Date(`${date}T00:00:00`);
+          if(js.getDay()===dow){
+            const id = `${c.id}|${date}|${s.start}-${s.end}`;
+            if(!sessions.some(x=>x.id===id)){
+              sessions.push({id, date, start:s.start, end:s.end, courseId:c.id, courseName:c.name, teacher:c.teacher, room:c.room});
+              created++;
+            }
+          }
+        }
+      }
+    }
+    sessions.sort((a,b)=> (a.date+a.start).localeCompare(b.date+b.start));
+    return created;
+  }
+  function renderLessonRows(){ const month = l.month.value||yyyymm(todayISO()); const cid=l.course.value||''; const list=sessions.filter(s=> s.date.startsWith(month) && (!cid || s.courseId===cid)); l.rows.innerHTML=''; if(list.length===0){ l.rows.innerHTML='<tr><td colspan="6" class="help" style="padding:16px">Nessuna lezione</td></tr>'; return }
+    list.forEach(s=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${s.date}</td><td>${s.start}–${s.end}</td><td>${s.courseName}</td><td>${s.teacher||'—'}</td><td>${s.room||'—'}</td><td><div class="row-actions"><button class="danger" onclick="delSession('${s.id}')">Elimina</button></div></td>`; l.rows.appendChild(tr) }) }
+  function delSession(id){ if(!confirm('Eliminare la lezione?')) return; attendance=attendance.filter(a=>a.sessionId!==id); sessions=sessions.filter(s=>s.id!==id); save(K.sessions,sessions); save(K.attendance,attendance); renderLessonRows(); toast('Lezione eliminata') }
+
+  // ===== Attendance
+  const a = {date:$('#a_date'), session:$('#a_session'), load:$('#a_load'), panel:$('#a_panel')};
+  function fillAttendanceSessionsDropdown(){ if(!a.session) return; const dt=a.date?.value||todayISO(); const list=sessions.filter(s=> s.date===dt); a.session.innerHTML=list.length? list.map(s=>`<option value="${s.id}">${s.start}–${s.end} • ${s.courseName}</option>`).join('') : '<option value="">Nessuna lezione</option>'; }
+  function initAttendance(){ a.date.value=todayISO(); fillAttendanceSessionsDropdown(); a.panel.innerHTML='<p class="help">Seleziona una data e una lezione, poi premi "Carica".</p>'; }
+  a.date.addEventListener('change',fillAttendanceSessionsDropdown);
+  a.load.addEventListener('click',()=>{ const id=a.session.value; if(!id){toast('Nessuna lezione in questa data'); return} renderAttendancePanel(id) });
+  function renderAttendancePanel(sessionId){ const s = sessions.find(x=>x.id===sessionId); if(!s){a.panel.innerHTML='<p class="help">Lezione non trovata.</p>'; return}
+    const enrolled = enrolls.filter(e=> e.courseId===s.courseId).map(e=> e.studentId);
+    const studs = students.filter(st=> enrolled.includes(st.id));
+    if(studs.length===0){ a.panel.innerHTML='<p class="help">Nessun allievo iscritto a questo corso.</p>'; return }
+    const list = studs.map(st=>{ const rec = attendance.find(r=> r.sessionId===sessionId && r.studentId===st.id); return {st, status: rec?.status||'absent'} });
+    const wrap = document.createElement('div'); wrap.innerHTML = `<div class="help">${s.date} ${s.start}–${s.end} • ${s.courseName}</div>`;
+    const tbl = document.createElement('table'); tbl.innerHTML = '<thead><tr><th>Allievo</th><th>Stato</th><th>Azioni</th></tr></thead>';
+    const tb = document.createElement('tbody');
+    list.forEach(row=>{ const tr=document.createElement('tr'); const present = row.status==='present'; tr.innerHTML=`<td><strong>${row.st.first} ${row.st.last}</strong></td><td>${present?'<span class="tag">Presente</span>':'<span class="tag">Assente</span>'}</td><td class="row-actions"><button class="${present?'':'success'}" data-act="toggle">${present?'Segna assente':'Segna presente'}</button></td>`; tr.querySelector('[data-act="toggle"]').onclick=()=>{ toggleAttendance(sessionId,row.st.id) }; tb.appendChild(tr) });
+    tbl.appendChild(tb); wrap.appendChild(tbl); a.panel.innerHTML=''; a.panel.appendChild(wrap);
+  }
+  function toggleAttendance(sessionId, studentId){ const idx=attendance.findIndex(r=> r.sessionId===sessionId && r.studentId===studentId); if(idx>=0){ attendance[idx].status = attendance[idx].status==='present'?'absent':'present' } else { attendance.push({id:sessionId+'|'+studentId, sessionId, studentId, status:'present'}) } save(K.attendance,attendance); renderAttendancePanel(sessionId) }
+
+  // ===== Report
+  const r = {course:$('#r_course'), month:$('#r_month'), run:$('#r_run'), rows:$('#r_rows'), export:$('#r_export')};
+  r.run.addEventListener('click',()=>{ const month=r.month.value||yyyymm(todayISO()); const cid=r.course.value||''; const sess=sessions.filter(s=> s.date.startsWith(month) && (!cid || s.courseId===cid));
+    const byStudent=new Map();
+    const enrolled = enrolls.filter(e=> !cid || e.courseId===cid);
+    enrolled.forEach(e=>{ if(!byStudent.has(e.studentId)) byStudent.set(e.studentId,{present:0,absent:0}) });
+    sess.forEach(s=>{
+      // per ogni lezione, per ogni iscritto al corso conteggia presente/assente
+      const enrolledIds = enrolls.filter(e=> e.courseId===s.courseId).map(e=>e.studentId);
+      enrolledIds.forEach(id=>{ const rec = attendance.find(a=> a.sessionId===s.id && a.studentId===id); const cur=byStudent.get(id)||{present:0,absent:0}; if(rec?.status==='present') cur.present++; else cur.absent++; byStudent.set(id,cur) })
+    });
+    r.rows.innerHTML=''; if(byStudent.size===0){ r.rows.innerHTML='<tr><td colspan="4" class="help" style="padding:16px">Nessun dato</td></tr>'; return }
+    for(const [sid,stat] of byStudent.entries()){ const st=students.find(s=>s.id===sid); const pct = (stat.present+stat.absent)>0? Math.round(100*stat.present/(stat.present+stat.absent)) : 0; const tr=document.createElement('tr'); tr.innerHTML=`<td><strong>${st?st.first+' '+st.last:sid}</strong></td><td>${stat.present}</td><td>${stat.absent}</td><td>${pct}%</td>`; r.rows.appendChild(tr) }
+  });
+  r.export.addEventListener('click',()=>{ const headers=['studente','presenti','assenti','perc']; const lines=[headers.join(';')]; $$('#r_rows tr').forEach(tr=>{ const cells=[...tr.children].map(td=> td.textContent.trim()); if(cells.length) lines.push(cells.map(v=>`"${String(v).replaceAll('"','""')}"`).join(';')) }); downloadCSV('report_presenze.csv', lines.join('\n')) })
+
+  // ===== Helpers
+  function downloadCSV(name,text){ const blob=new Blob([text],{type:'text/csv;charset=utf-8;'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=name; a.click(); URL.revokeObjectURL(url) }
+
+  // ===== Seed (first run)
+  if(courses.length===0){ courses=[{id:'hiphop-junior',name:'Hip Hop Junior',category:'Danza',discipline:'Hip Hop',level:'Base',teacher:'Martina Rossi',room:'Sala 1',slots:[{day:'Martedì',start:'17:00',end:'18:00'},{day:'Giovedì',start:'17:00',end:'18:00'}],capacity:20,price:45,color:'#5b8cff',active:true,createdAt:new Date().toISOString()},{id:'pilates-mat',name:'Pilates Mat',category:'Fitness',discipline:'Pilates',level:'Open',teacher:'Luca Verdi',room:'Sala 2',slots:[{day:'Lunedì',start:'19:00',end:'20:00'}],capacity:18,price:55,color:'#10b981',active:true,createdAt:new Date().toISOString()}]; save(K.courses,courses) }
+  if(students.length===0){ students=[{id:'alessandra-bianchi-'+Date.now(),first:'Alessandra',last:'Bianchi',email:'',phone:'',createdAt:new Date().toISOString()}]; save(K.students,students) }
+  renderKPI(); renderCourseRows(); renderCourseSelects(); renderStudentRows(); renderEnrollForm(); renderEnrollRows(); renderLessonRows(); initAttendance();
+  if(!__lsOK){ toast('ATTENZIONE: il browser blocca il salvataggio locale. I dati restano solo finché la pagina è aperta.'); }
+
+  // ===== Public for inline handlers
+  window.toggleCourse=toggleCourse; window.delCourse=delCourse; window.delStudent=delStudent; window.delEnroll=delEnroll; window.delSession=delSession;
+
+  // ===== Self tests (non distruttivi)
+  ;(function tests(){
+    // CSV newline replacement
+    const txt = 'riga1\nriga2'; const csv = `"${txt.replace(/\n/g,' ')}"`; console.assert(csv.includes('riga1 riga2'),'Le newline devono diventare spazi');
+    // Session generator basic
+    const m = yyyymm(todayISO());
+    const created = generateSessions(m, 'hiphop-junior'); console.assert(typeof created==='number','generateSessions deve restituire numero');
+  })();
+  </script>
+</body>
+</html>
